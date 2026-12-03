@@ -7171,3 +7171,10 @@ html.w-mod-js [data-ix="navecomein"] {
   .section-nav-page .section-links { min-width: 0; flex-wrap: wrap; gap: 0; }
   .section-nav-page .section-links .topnavlinksmall { padding: 6px 7px; }
 }
+
+/* Keep the inset navigation centered on wide displays. */
+.topnav,
+.topnav.visible {
+  max-width: 1440px;
+  margin-inline: auto;
+}
