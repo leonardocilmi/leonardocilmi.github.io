@@ -280,6 +280,11 @@ if (page === "ltk") {
     .replaceAll('/videos/flareweb2-transcode.mp4', '/videos/ltk-reel-v2.mp4')
     .replace(',/videos/flareweb2-transcode.webm', '')
     .replace('        <source src="/videos/flareweb2-transcode.webm" data-wf-ignore="true">', '');
+} else {
+  lockHtml = lockHtml
+    .replaceAll('/videos/flareweb2-poster-00001.jpg', '/videos/FACEBOOK-VID-compressed-poster-00001.jpg')
+    .replaceAll('/videos/flareweb2-transcode.mp4', '/videos/FACEBOOK-VID-compressed-transcode.mp4')
+    .replaceAll('/videos/flareweb2-transcode.webm', '/videos/FACEBOOK-VID-compressed-transcode.webm');
 }
 await writeFile(lockPagePath, lockHtml);
 await writeFile(cleanLockPagePath, lockHtml);
