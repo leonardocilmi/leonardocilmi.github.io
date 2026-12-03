@@ -7186,6 +7186,9 @@ html.w-mod-js [data-ix="navecomein"] {
     max-width: 1440px;
     margin-inline: auto;
   }
+  .home-page > .bodywrap > .media-section {
+    height: min(75vh, 810px);
+  }
   .home-page .section-4 > .home-hero-text {
     margin-left: 41px;
   }
