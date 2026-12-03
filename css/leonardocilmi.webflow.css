@@ -7178,3 +7178,15 @@ html.w-mod-js [data-ix="navecomein"] {
   max-width: 1440px;
   margin-inline: auto;
 }
+
+/* Match the navigation cap while preserving smaller-screen gutters. */
+@media screen and (min-width: 1568px) {
+  .home-page > .bodywrap > .media-section,
+  .home-page > .bodywrap > .section-4 {
+    max-width: 1440px;
+    margin-inline: auto;
+  }
+  .home-page .section-4 > .home-hero-text {
+    margin-left: 41px;
+  }
+}
