@@ -3,14 +3,19 @@ import { createCipheriv, pbkdf2Sync, randomBytes } from "node:crypto";
 import { mkdir, readFile, writeFile } from "node:fs/promises";
 import { dirname } from "node:path";
 
-const password = process.env.META_PAGE_PASSWORD;
-const sourcePath = process.argv[2] || "meta.html";
-const payloadPath = "protected/meta.enc.json";
-const lockPagePath = "meta.html";
-const cleanLockPagePath = "meta/index.html";
+const page = process.argv[3] || "meta";
+if (!["meta", "ltk"].includes(page)) {
+  console.error("Supported pages: meta, ltk.");
+  process.exit(1);
+}
+const password = process.env.PAGE_PASSWORD || process.env.META_PAGE_PASSWORD;
+const sourcePath = process.argv[2] || `${page}.html`;
+const payloadPath = `protected/${page}.enc.json`;
+const lockPagePath = `${page}.html`;
+const cleanLockPagePath = `${page}/index.html`;
 
 if (!password) {
-  console.error("Set META_PAGE_PASSWORD before running this script.");
+  console.error("Set PAGE_PASSWORD (or META_PAGE_PASSWORD) before running this script.");
   process.exit(1);
 }
 
@@ -23,6 +28,8 @@ function buildLockPage() {
 <html data-wf-page="6246213970916e3f6e1db2d5" data-wf-site="5db20e130ef7f30799118140">
 <head>
   <meta charset="utf-8">
+  <link href="/css/page-transitions.css?v=2" rel="stylesheet" type="text/css">
+  <script src="/js/page-transitions.js?v=2"></script>
   <title>Leonardo Cilmi</title>
   <meta content="Leonardo Cilmi - Product Designer" name="description">
   <meta content="Leonardo Cilmi" property="og:title">
@@ -34,7 +41,7 @@ function buildLockPage() {
   <meta content="width=device-width, initial-scale=1" name="viewport">
   <link href="/css/normalize.css" rel="stylesheet" type="text/css">
   <link href="/css/webflow.css" rel="stylesheet" type="text/css">
-  <link href="/css/leonardocilmi.webflow.css" rel="stylesheet" type="text/css">
+  <link href="/css/leonardocilmi.webflow.css?v=20261203-scroll-dismiss" rel="stylesheet" type="text/css">
   <link href="https://fonts.googleapis.com" rel="preconnect">
   <link href="https://fonts.gstatic.com" rel="preconnect" crossorigin="anonymous">
   <script src="https://ajax.googleapis.com/ajax/libs/webfont/1.6.26/webfont.js" type="text/javascript"></script>
@@ -163,8 +170,19 @@ document.addEventListener("DOMContentLoaded", function(){
       data
     );
 
+    var unlockedHtml = addBaseHref(decoder.decode(decrypted));
+    // Carry the entrance state in the replacement document itself: unlocking uses
+    // document.write, rather than a navigation with a new page lifecycle.
+    if (!window.matchMedia("(prefers-reduced-motion: reduce)").matches) {
+      unlockedHtml = unlockedHtml.replace("<html", "<html data-page-entering");
+      var root = document.documentElement;
+      window.getComputedStyle(root, "::after").opacity;
+      root.classList.add("page-leaving");
+      await new Promise(function(resolve) { window.setTimeout(resolve, 300); });
+    }
+
     document.open();
-    document.write(addBaseHref(decoder.decode(decrypted)));
+    document.write(unlockedHtml);
     document.close();
   }
 
@@ -217,7 +235,7 @@ document.addEventListener("DOMContentLoaded", function(){
 
 const plaintext = await readFile(sourcePath, "utf8");
 
-if (plaintext.includes('id="meta-lock-form"')) {
+if (/id="(?:meta|ltk)-lock-form"/.test(plaintext)) {
   console.error(`${sourcePath} already looks like the generated lock page.`);
   process.exit(1);
 }
@@ -246,7 +264,22 @@ const payload = {
 await mkdir(dirname(payloadPath), { recursive: true });
 await mkdir(dirname(cleanLockPagePath), { recursive: true });
 await writeFile(payloadPath, `${JSON.stringify(payload, null, 2)}\n`);
-await writeFile(lockPagePath, buildLockPage());
-await writeFile(cleanLockPagePath, buildLockPage());
+let lockHtml = buildLockPage();
+if (page === "ltk") {
+  lockHtml = lockHtml
+    .replaceAll("meta-lock", "ltk-lock")
+    .replaceAll("Meta Lock Form", "LTK Lock Form")
+    .replace('<title>Leonardo Cilmi</title>', '<title>LTK — Leonardo Cilmi</title>')
+    .replace('<body class="body-5">', '<body class="body-5 ltk-lock">')
+    .replace('</head>', '  <link href="/css/ltk.css" rel="stylesheet" type="text/css">\n</head>')
+    .replace('>Protected page</a>', '>LTK</a>')
+    .replace('placeholder="Password"', 'aria-label="Password" placeholder="Password"')
+    .replaceAll('/videos/flareweb2-poster-00001.jpg', '/videos/ltk-reel-poster.jpg')
+    .replaceAll('/videos/flareweb2-transcode.mp4', '/videos/ltk-reel.mp4')
+    .replace(',/videos/flareweb2-transcode.webm', '')
+    .replace('        <source src="/videos/flareweb2-transcode.webm" data-wf-ignore="true">', '');
+}
+await writeFile(lockPagePath, lockHtml);
+await writeFile(cleanLockPagePath, lockHtml);
 
 console.log(`Locked ${sourcePath} into ${payloadPath}.`);

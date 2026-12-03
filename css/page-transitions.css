@@ -1,0 +1,25 @@
+/* Fade through the site's dark background when moving between project pages. */
+html::after {
+  content: "";
+  position: fixed;
+  inset: 0;
+  z-index: 2147483647;
+  background: #0b0b0b;
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity 280ms ease-in-out;
+}
+html.page-leaving::after { opacity: 1; pointer-events: auto; }
+html[data-page-entering]::after,
+html.page-entering::after { opacity: 1; transition: none; }
+html.page-revealing::after { animation: page-reveal 450ms ease-out both; }
+@keyframes page-reveal {
+  from { opacity: 1; }
+  to { opacity: 0; }
+}
+@media (prefers-reduced-motion: reduce) {
+  html::after { display: none; }
+}
+@media print {
+  html::after { display: none; }
+}

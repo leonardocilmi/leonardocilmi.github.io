@@ -1809,7 +1809,7 @@ h4 {
 .submit-button {
   background-color: var(--fb-blue);
   text-align: center;
-  border-radius: 8px;
+  border-radius: 100px;
   width: 100%;
   padding-top: 12px;
   padding-bottom: 12px;
@@ -2423,9 +2423,13 @@ h4 {
   z-index: 100;
   background-color: #0003;
   border: 1px solid #8f8f8f1a;
+  border-radius: 22px;
+  -webkit-backdrop-filter: blur(60px);
+  backdrop-filter: blur(60px);
   display: none;
   position: fixed;
-  inset: 0% 0% auto;
+  inset: 16px 24px auto;
+  overflow: hidden;
 }
 
 .topnav.visible {
@@ -2557,6 +2561,7 @@ h4 {
   color: #000c;
   background-color: #ffffffe6;
 }
+.topnavlinksmall.button:focus-visible { outline: 2px solid #fff; outline-offset: 3px; }
 
 .topnavlinksmall.button.forweb {
   font-size: 16px;
@@ -2592,8 +2597,8 @@ h4 {
   flex-direction: row;
   justify-content: flex-start;
   align-items: center;
-  padding-top: 12px;
-  padding-bottom: 12px;
+  max-width: none;
+  padding: 16px 40px;
   display: flex;
 }
 
@@ -2738,7 +2743,8 @@ h4 {
 }
 
 .lottie-animation {
-  opacity: .5;
+  opacity: 1;
+  isolation: isolate;
   width: 40px;
   height: 40px;
   margin-left: auto;
@@ -2746,6 +2752,24 @@ h4 {
   display: none;
   position: absolute;
   inset: auto 0% 3%;
+}
+
+/* Override the exported inline fade-in once the cue has served its purpose. */
+.lottie-animation.scroll-cue-dismissed {
+  opacity: 0 !important;
+  transition: opacity .35s ease !important;
+  pointer-events: none;
+}
+
+/* A diffuse shadow keeps the white scroll cue visible over any reel frame. */
+.lottie-animation::before {
+  content: "";
+  position: absolute;
+  inset: -22px;
+  z-index: -1;
+  background: radial-gradient(ellipse, #0005 0%, #0002 35%, transparent 72%);
+  filter: blur(10px);
+  pointer-events: none;
 }
 
 .website-image-wrapper {
@@ -3091,7 +3115,7 @@ h4 {
 .heading-6 {
   color: #fff;
   margin-top: 0;
-  margin-bottom: 4px;
+  margin-bottom: 16px;
   font-family: system-ui, -apple-system, BlinkMacSystemFont, Segoe UI, Roboto, Oxygen, Ubuntu, Cantarell, Fira Sans, Droid Sans, Helvetica Neue, sans-serif;
   font-size: 36px;
   line-height: 36px;
@@ -3117,6 +3141,11 @@ h4 {
   margin-bottom: 24px;
   padding: 12px;
   display: flex;
+}
+
+.media-section .lockbg {
+  -webkit-backdrop-filter: blur(20px);
+  backdrop-filter: blur(20px);
 }
 
 .lockbg.lockpage {
@@ -4094,8 +4123,8 @@ html.w-mod-js [data-ix="navecomein"] {
   }
 
   .nav-container {
-    padding-left: 16px;
-    padding-right: 16px;
+    padding-left: 32px;
+    padding-right: 32px;
   }
 
   .columns-section {
@@ -4941,8 +4970,8 @@ html.w-mod-js [data-ix="navecomein"] {
   }
 
   .nav-container {
-    padding-left: 24px;
-    padding-right: 24px;
+    padding-left: 32px;
+    padding-right: 32px;
   }
 
   .columns-section {
@@ -6263,6 +6292,7 @@ html.w-mod-js [data-ix="navecomein"] {
   }
 
   .topnav {
+    inset: 12px 12px auto;
     display: none;
     overflow: hidden;
   }
@@ -6316,9 +6346,10 @@ html.w-mod-js [data-ix="navecomein"] {
   }
 
   .nav-container {
-    height: 53px;
-    padding-left: 16px;
-    padding-right: 16px;
+    min-height: 61px;
+    height: auto;
+    padding-left: 24px;
+    padding-right: 24px;
     display: flex;
   }
 
@@ -7090,4 +7121,53 @@ html.w-mod-js [data-ix="navecomein"] {
   font-weight: 400;
   font-style: normal;
   font-display: swap;
+}
+
+/* Keep project shortcuts centered independently of the side links. */
+.section-nav-page .nav-container {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr);
+  column-gap: 20px;
+}
+.section-nav-page .nav-container::before,
+.section-nav-page .nav-container::after { display: none; }
+.section-nav-page .top-nav-wrapper { justify-self: end; }
+.section-links { display: flex; align-items: center; gap: 4px; }
+.section-links .topnavlinksmall { padding: 8px 10px; white-space: nowrap; color: #ffffff99; transition: color .2s; }
+.section-links .topnavlinksmall:hover { color: #fff; }
+.section-links .topnavlinksmall[aria-current="location"] { color: #fff; font-weight: 700; }
+.section-links a:focus-visible { outline: 2px solid #fff; outline-offset: 4px; border-radius: 4px; }
+.section-nav-page .section-anchor { scroll-margin-top: 110px; }
+@media (max-width: 900px) {
+  .section-nav-page .nav-container { grid-template-columns: 1fr auto; row-gap: 8px; }
+  .section-links { grid-column: 1 / -1; grid-row: 2; justify-content: center; }
+  .section-nav-page .top-nav-wrapper { grid-column: 2; grid-row: 1; }
+  .section-nav-page .section-anchor { scroll-margin-top: 150px; }
+}
+
+/* Use one consistent rounded clip for animated homepage tile content. */
+.media-section > .biglinkwrapper {
+  display: block;
+  position: relative;
+  isolation: isolate;
+  height: 100%;
+  border-radius: inherit;
+}
+.media-section > .biglinkwrapper > .interior-media-wrap.home {
+  height: 100%;
+  border-radius: 0;
+  overflow: visible;
+}
+.media-section > .biglinkwrapper .background-video-2.home { inset: 0; }
+
+/* Detail navigation stays visible even when the legacy hero animation hides it. */
+.section-nav-page .topnav {
+  display: block !important;
+  opacity: 1 !important;
+  transform: none !important;
+}
+@media (max-width: 479px) {
+  .section-nav-page .nav-container { padding: 12px 16px; column-gap: 12px; }
+  .section-nav-page .section-links { min-width: 0; flex-wrap: wrap; gap: 0; }
+  .section-nav-page .section-links .topnavlinksmall { padding: 6px 7px; }
 }
