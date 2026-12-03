@@ -41,7 +41,7 @@ function buildLockPage() {
   <meta content="width=device-width, initial-scale=1" name="viewport">
   <link href="/css/normalize.css" rel="stylesheet" type="text/css">
   <link href="/css/webflow.css" rel="stylesheet" type="text/css">
-  <link href="/css/leonardocilmi.webflow.css?v=20261203-layout-cap" rel="stylesheet" type="text/css">
+  <link href="/css/leonardocilmi.webflow.css?v=20261203-lock-blur" rel="stylesheet" type="text/css">
   <link href="https://fonts.googleapis.com" rel="preconnect">
   <link href="https://fonts.gstatic.com" rel="preconnect" crossorigin="anonymous">
   <script src="https://ajax.googleapis.com/ajax/libs/webfont/1.6.26/webfont.js" type="text/javascript"></script>
@@ -68,6 +68,7 @@ document.addEventListener("DOMContentLoaded", function(){
   </script>
   <link href="/css/video-playback.css?v=1" rel="stylesheet" type="text/css">
   <script src="/js/video-playback.js?v=1" defer></script>
+  <script src="/js/protected-access.js?v=1"></script>
 </head>
 <body class="body-5">
   <div class="utility-page-wrap">
@@ -133,15 +134,17 @@ document.addEventListener("DOMContentLoaded", function(){
     });
   }
 
-  async function deriveKey(password, salt, iterations) {
-    var material = await window.crypto.subtle.importKey(
+  async function passwordMaterial(password) {
+    return window.crypto.subtle.importKey(
       "raw",
       encoder.encode(password),
       "PBKDF2",
       false,
       ["deriveKey"]
     );
+  }
 
+  async function deriveKey(material, salt, iterations) {
     return window.crypto.subtle.deriveKey(
       { name: "PBKDF2", hash: "SHA-256", salt: salt, iterations: iterations },
       material,
@@ -151,7 +154,7 @@ document.addEventListener("DOMContentLoaded", function(){
     );
   }
 
-  async function unlock(password) {
+  async function unlock(material, remember) {
     if (!window.crypto || !window.crypto.subtle) {
       throw new Error("This browser cannot unlock the protected page.");
     }
@@ -165,12 +168,15 @@ document.addEventListener("DOMContentLoaded", function(){
     var salt = fromBase64(payload.salt);
     var iv = fromBase64(payload.iv);
     var data = fromBase64(payload.data);
-    var key = await deriveKey(password, salt, payload.kdf.iterations);
+    var key = await deriveKey(material, salt, payload.kdf.iterations);
     var decrypted = await window.crypto.subtle.decrypt(
       { name: "AES-GCM", iv: iv },
       key,
       data
     );
+
+    // Persist only after a successful decryption, never the password itself.
+    if (remember && window.PortfolioAccess) await window.PortfolioAccess.remember(material);
 
     var unlockedHtml = addBaseHref(decoder.decode(decrypted));
     // Carry the entrance state in the replacement document itself: unlocking uses
@@ -188,6 +194,22 @@ document.addEventListener("DOMContentLoaded", function(){
     document.close();
   }
 
+  async function restoreAccess() {
+    if (!window.PortfolioAccess) return;
+    button.disabled = true;
+    button.value = "Please wait...";
+    try {
+      var material = await window.PortfolioAccess.read();
+      if (material) await unlock(material, false);
+    } catch (error) {
+      // A changed password invalidates remembered access; a network error does not.
+      if (error.name === "OperationError") await window.PortfolioAccess.forget();
+    } finally {
+      button.disabled = false;
+      button.value = "Enter";
+    }
+  }
+
   form.addEventListener("submit", async function(event) {
     event.preventDefault();
     clearError();
@@ -202,7 +224,7 @@ document.addEventListener("DOMContentLoaded", function(){
     button.disabled = true;
 
     try {
-      await unlock(input.value);
+      await unlock(await passwordMaterial(input.value), true);
     } catch (error) {
       setError(error.message && error.message.indexOf("protected page") !== -1 ? error.message : "Incorrect password. Please try again.");
       button.value = "Enter";
@@ -211,6 +233,7 @@ document.addEventListener("DOMContentLoaded", function(){
       input.focus();
     }
   });
+  restoreAccess();
 })();
   </script>
   <script>
