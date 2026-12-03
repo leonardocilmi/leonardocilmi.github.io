@@ -276,8 +276,8 @@ if (page === "ltk") {
     .replace('</head>', '  <link href="/css/ltk.css" rel="stylesheet" type="text/css">\n</head>')
     .replace('>Protected page</a>', '>LTK</a>')
     .replace('placeholder="Password"', 'aria-label="Password" placeholder="Password"')
-    .replaceAll('/videos/flareweb2-poster-00001.jpg', '/videos/ltk-reel-poster.jpg')
-    .replaceAll('/videos/flareweb2-transcode.mp4', '/videos/ltk-reel.mp4')
+    .replaceAll('/videos/flareweb2-poster-00001.jpg', '/videos/ltk-reel-poster-v2.jpg')
+    .replaceAll('/videos/flareweb2-transcode.mp4', '/videos/ltk-reel-v2.mp4')
     .replace(',/videos/flareweb2-transcode.webm', '')
     .replace('        <source src="/videos/flareweb2-transcode.webm" data-wf-ignore="true">', '');
 }
