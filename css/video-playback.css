@@ -1,0 +1,19 @@
+.video-play-host { position: relative; }
+.video-play-fallback {
+  position: absolute;
+  right: 20px;
+  bottom: 20px;
+  z-index: 20;
+  padding: 10px 16px;
+  border: 1px solid #ffffff40;
+  border-radius: 100px;
+  background: #111c;
+  color: #fff;
+  font: 600 14px/1.4 Arial, sans-serif;
+  cursor: pointer;
+  -webkit-backdrop-filter: blur(12px);
+  backdrop-filter: blur(12px);
+}
+.video-play-fallback:focus-visible { outline: 2px solid #fff; outline-offset: 4px; }
+.ltk-discovery-recording > .video-play-fallback { right: 20%; bottom: 15%; }
+.ltk-watch-device > .video-play-fallback { right: 21%; bottom: 15%; }
