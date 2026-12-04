@@ -16,7 +16,7 @@
     panel.setAttribute('aria-label', 'Video diagnostics');
     panel.style.cssText = 'position:fixed;left:8px;right:8px;bottom:8px;z-index:2147483647;padding:12px;background:#111;color:white;border:1px solid #888;border-radius:12px;font:13px/1.4 monospace;max-width:540px;margin:auto;box-sizing:border-box';
     var title = document.createElement('strong');
-    title.textContent = 'LTK playback diagnostics · d1';
+    title.textContent = 'LTK playback diagnostics · d2';
     var status = document.createElement('p');
     status.style.cssText = 'margin:8px 0;font:inherit;color:white';
     var output = document.createElement('textarea');
@@ -44,7 +44,7 @@
       }
       var fallback = document.querySelector('.ltk-tile .video-play-fallback');
       return {
-        diagnostic: 'd1', helper: window.portfolioVideoPlaybackVersion || 'not initialized',
+        diagnostic: 'd2', helper: window.portfolioVideoPlaybackVersion || 'not initialized',
         browser: navigator.userAgent, hidden: document.hidden,
         reducedMotion: matchMedia('(prefers-reduced-motion: reduce)').matches,
         viewport: [innerWidth, innerHeight], source: video.currentSrc,
@@ -52,6 +52,7 @@
         inline: video.playsInline, autoplay: video.autoplay, time: video.currentTime,
         readyState: video.readyState, networkState: video.networkState,
         size: [video.videoWidth, video.videoHeight], buffered: ranges(video.buffered),
+        frameCallbacks: frameCount, lastPresentedMediaTime: lastFrameTime, samples: samples,
         error: video.error ? { code: video.error.code, message: video.error.message } : null,
         fallback: fallback ? { text: fallback.textContent, rect: fallback.getBoundingClientRect().toJSON() } : null,
         ancestors: ancestors, events: events
@@ -80,10 +81,23 @@
     });
     ['pageshow', 'pagehide'].forEach(function (name) { window.addEventListener(name, function (event) { log(name, { persisted: event.persisted }); }); });
     document.addEventListener('visibilitychange', function () { log('visibility', document.visibilityState); });
+    var samples = [];
+    var frameCount = 0;
+    var lastFrameTime = null;
+    if (video.requestVideoFrameCallback) {
+      function frame(now, metadata) {
+        frameCount++;
+        lastFrameTime = metadata.mediaTime;
+        if (panel.isConnected) video.requestVideoFrameCallback(frame);
+      }
+      video.requestVideoFrameCallback(frame);
+    }
     var previous = video.currentTime;
     var timer = setInterval(function () {
       var delta = video.currentTime - previous;
       previous = video.currentTime;
+      samples.push({ time: +video.currentTime.toFixed(3), frames: frameCount, lastFrameTime: lastFrameTime });
+      if (samples.length > 20) samples.shift();
       status.textContent = 'Helper: ' + (window.portfolioVideoPlaybackVersion || 'missing') + ' | ' + (video.paused ? 'paused' : 'playing') + ' | time ' + video.currentTime.toFixed(2) + 's | change ' + delta.toFixed(2) + 's | ready ' + video.readyState + '/4';
     }, 500);
     log('diagnostic ready');

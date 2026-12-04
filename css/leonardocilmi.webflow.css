@@ -7161,6 +7161,25 @@ html.w-mod-js [data-ix="navecomein"] {
 }
 .media-section > .biglinkwrapper .background-video-2.home { inset: 0; }
 
+/* Keep the LTK video on a non-negative layer inside the rounded tile.
+   The gradient belongs above the video, not on an ancestor of a negative layer. */
+.home-page .ltk-tile .interior-media-wrap.home { background: none; }
+.home-page .ltk-tile .background-video-2.home {
+  z-index: 0;
+  height: 100%;
+}
+.home-page .ltk-tile .background-video-2.home > video { z-index: 0; }
+.home-page .ltk-tile .background-video-2.home::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: 1;
+  pointer-events: none;
+  background: linear-gradient(to right, rgba(0, 0, 0, .7) 0%, rgba(0, 0, 0, .5) 35%, rgba(0, 0, 0, .2) 65%, rgba(0, 0, 0, 0) 100%);
+}
+.home-page .ltk-tile .side-text-wrapper { position: relative; z-index: 2; }
+
+
 /* Detail navigation stays visible even when the legacy hero animation hides it. */
 .section-nav-page .topnav {
   display: block !important;
