@@ -7167,6 +7167,8 @@ html.w-mod-js [data-ix="navecomein"] {
 .home-page .ltk-tile .background-video-2.home {
   z-index: 0;
   height: 100%;
+  /* A CSS loading image stays behind decoded frames; avoid a native poster layer. */
+  background: #0b0b0b url('../videos/ltk-reel-poster-v2.jpg') center / cover no-repeat;
 }
 .home-page .ltk-tile .background-video-2.home > video { z-index: 0; }
 .home-page .ltk-tile .background-video-2.home::after {
