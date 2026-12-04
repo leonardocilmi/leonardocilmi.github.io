@@ -67,7 +67,7 @@ document.addEventListener("DOMContentLoaded", function(){
 });
   </script>
   <link href="/css/video-playback.css?v=1" rel="stylesheet" type="text/css">
-  <script src="/js/video-playback.js?v=2" defer></script>
+  <script src="/js/video-playback.js?v=3" defer></script>
   <script src="/js/protected-access.js?v=1"></script>
 </head>
 <body class="body-5">

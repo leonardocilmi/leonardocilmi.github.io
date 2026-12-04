@@ -1,7 +1,7 @@
 (function () {
   'use strict';
   function setup() {
-    var videos = Array.from(document.querySelectorAll('video[autoplay]'));
+    var videos = Array.from(document.querySelectorAll('video[autoplay], video[data-preview-autoplay]'));
     var reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)');
     var started = new WeakSet();
     var pending = new WeakMap();
@@ -35,6 +35,21 @@
         attempt(video, true);
       });
     }
+    function loadSources(video) {
+      var sources = Array.from(video.querySelectorAll('source[data-src]'));
+      if (!sources.length) return true;
+      var r = video.getBoundingClientRect();
+      var visibleHeight = Math.min(r.bottom, window.innerHeight) - Math.max(r.top, 0);
+      // Give the first homepage reel bandwidth before fetching lower tiles.
+      if (visibleHeight < Math.min(r.height * 0.5, window.innerHeight * 0.5)) return false;
+      sources.forEach(function (source) {
+        source.src = source.getAttribute('data-src');
+        source.removeAttribute('data-src');
+      });
+      video.autoplay = true;
+      video.load();
+      return true;
+    }
     function clearPending(video) {
       var request = pending.get(video);
       if (request) window.clearTimeout(request.timer);
@@ -55,6 +70,7 @@
     function attempt(video, userInitiated) {
       if (!visible(video) || pending.has(video) || (!userInitiated && video.controls && started.has(video))) return;
       if (!userInitiated && reducedMotion.matches) { showButton(video); return; }
+      if (!loadSources(video)) return;
       if (!video.paused) return;
       // Reassert inline, muted playback after tab/session restoration.
       video.muted = true;
@@ -81,7 +97,7 @@
     }
     var observer = 'IntersectionObserver' in window ? new IntersectionObserver(function (entries) {
       entries.forEach(function (entry) { if (entry.isIntersecting) attempt(entry.target, false); });
-    }, { threshold: 0.1 }) : null;
+    }, { threshold: [0.1, 0.5] }) : null;
     videos.forEach(function (video) {
       video.defaultMuted = true;
       video.muted = true;

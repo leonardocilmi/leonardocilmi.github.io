@@ -1,16 +1,19 @@
 const fs=require('node:fs'),vm=require('node:vm'),assert=require('node:assert/strict');
 const code=fs.readFileSync('js/video-playback.js','utf8');
 const flush=()=>new Promise(setImmediate);
-function fixture({controls=false,reduced=false,result='success'}={}) {
+function fixture({controls=false,reduced=false,result='success',deferred=false}={}) {
  const events={},docEvents={},windowEvents={},timers=new Map(),buttons=[];
- let calls=0,timerId=0,observe;
+ let calls=0,timerId=0,observe,loads=0;
+ let rect={width:300,height:500,top:0,bottom:500};
+ const sources=deferred?[{getAttribute:()=>'/preview.mp4',removeAttribute(){sources.length=0}}]:[];
  const host={classList:{add(){}},appendChild(b){buttons.push(b)}};
- const video={paused:true,controls,getBoundingClientRect:()=>({width:300,height:500,top:0,bottom:500}),closest:()=>host,parentElement:host,getAttribute:()=>null,setAttribute(){},addEventListener:(n,f)=>events[n]=f,
+ const video={querySelectorAll:()=>sources,load(){loads++},paused:true,controls,getBoundingClientRect:()=>rect,closest:()=>host,parentElement:host,getAttribute:()=>null,setAttribute(){},addEventListener:(n,f)=>events[n]=f,
  play(){calls++;if(result==='pending')return new Promise(()=>{});if(result==='reject')return Promise.reject(Error('Interrupted'));if(result==='throw')throw Error('Interrupted');return Promise.resolve().then(()=>{video.paused=false;events.playing()});}};
+ if(deferred)rect={width:300,height:500,top:700,bottom:1200};
  const document={hidden:false,readyState:'complete',querySelectorAll:()=>[video],createElement:()=>({setAttribute(){},addEventListener(n,f){this[n]=f},remove(){this.removed=true}}),addEventListener(n,f){docEvents[n]=f}};
  const window={innerHeight:800,matchMedia:()=>({matches:reduced}),addEventListener(n,f){windowEvents[n]=f},IntersectionObserver:true,setTimeout(f,delay){timers.set(++timerId,{f,delay});return timerId},clearTimeout(id){timers.delete(id)}};
  vm.runInNewContext(code,{document,window,IntersectionObserver:class{constructor(f){observe=f}observe(){}},WeakSet,WeakMap,Map,Array});
- return {video,document,buttons,events,docEvents,windowEvents,timers,get calls(){return calls},set result(v){result=v},intersect(){observe([{isIntersecting:true,target:video}])},tick(delay){const entry=[...timers].find(([,v])=>v.delay===delay);assert(entry,`missing ${delay}ms timer`);timers.delete(entry[0]);entry[1].f()}};
+ return {video,document,buttons,events,docEvents,windowEvents,timers,get loads(){return loads},set rect(v){rect=v},get calls(){return calls},set result(v){result=v},intersect(){observe([{isIntersecting:true,target:video}])},tick(delay){const entry=[...timers].find(([,v])=>v.delay===delay);assert(entry,`missing ${delay}ms timer`);timers.delete(entry[0]);entry[1].f()}};
 }
 (async()=>{
  let f=fixture();await flush();assert(!f.video.paused);f.video.paused=true;f.windowEvents.pageshow();await flush();assert.equal(f.calls,2,'background must resume after returning');
@@ -23,5 +26,6 @@ function fixture({controls=false,reduced=false,result='success'}={}) {
  f=fixture({result:'throw'});await flush();assert.equal(f.buttons.length,1);
  f=fixture({reduced:true});await flush();assert.equal(f.calls,0);assert.equal(f.buttons.length,1);f.buttons[0].click({preventDefault(){},stopPropagation(){}});await flush();assert(!f.video.paused,'explicit play works with reduced motion');
  f=fixture({controls:true,result:'reject'});await flush();assert.equal(f.buttons.length,0,'native controls provide fallback');
+ f=fixture({deferred:true});await flush();assert.equal(f.loads,0);assert.equal(f.calls,0);f.rect={width:300,height:500,top:300,bottom:800};f.intersect();await flush();assert.equal(f.loads,1);assert(!f.video.paused);f.intersect();assert.equal(f.loads,1,'load each deferred source only once');
  console.log('Passed: restored tabs, visibility recovery, native pause, interrupted starts, bounded retries, touch recovery, pending timeout, synchronous failure, reduced motion, fallback controls');
 })().catch(error=>{console.error(error);process.exit(1)});
