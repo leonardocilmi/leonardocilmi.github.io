@@ -2,6 +2,11 @@
 <html data-wf-page="6246213970916e3f6e1db2d5" data-wf-site="5db20e130ef7f30799118140">
 <head>
   <meta charset="utf-8">
+  <script>document.documentElement.classList.add("access-pending");</script>
+  <style>
+    html.access-pending, html.access-pending body { background: #0b0b0b !important; }
+    html.access-pending .utility-page-wrap { visibility: hidden; }
+  </style>
   <link href="/css/page-transitions.css?v=2" rel="stylesheet" type="text/css">
   <script src="/js/page-transitions.js?v=2"></script>
   <title>Leonardo Cilmi</title>
@@ -56,7 +61,7 @@ document.addEventListener("DOMContentLoaded", function(){
               <div class="bio-text newlock">Reach out for access</div>
             </div>
           </div>
-        </div><input class="pwfield w-password-page w-input" autofocus maxlength="256" name="pass" data-name="field" placeholder="Password" type="password" id="field" autocomplete="current-password"><input type="submit" data-wait="Please wait..." class="submit-button w-password-page w-button" value="Enter">
+        </div><input class="pwfield w-password-page w-input" maxlength="256" name="pass" data-name="field" placeholder="Password" type="password" id="field" autocomplete="current-password"><input type="submit" data-wait="Please wait..." class="submit-button w-password-page w-button" value="Enter">
         <a href="/index.html" class="returnhometext cs small-lock-page">&larr;</a>
         <a href="mailto:leonardocilmi@gmail.com?subject=Hi" class="button-2 w-button">Request Access</a>
         <div class="error-message w-password-page w-form-fail" aria-live="polite">
@@ -80,6 +85,7 @@ document.addEventListener("DOMContentLoaded", function(){
   var errorText = document.querySelector(".text-block-5");
   var encoder = new TextEncoder();
   var decoder = new TextDecoder();
+  var lockRoot = document.documentElement;
 
   function setError(message) {
     errorText.textContent = message || "Incorrect password. Please try again.";
@@ -157,10 +163,13 @@ document.addEventListener("DOMContentLoaded", function(){
     // document.write, rather than a navigation with a new page lifecycle.
     if (!window.matchMedia("(prefers-reduced-motion: reduce)").matches) {
       unlockedHtml = unlockedHtml.replace("<html", "<html data-page-entering");
-      var root = document.documentElement;
-      window.getComputedStyle(root, "::after").opacity;
-      root.classList.add("page-leaving");
-      await new Promise(function(resolve) { window.setTimeout(resolve, 300); });
+      // Only a manual unlock needs to fade away the visible password form.
+      if (remember) {
+        var root = document.documentElement;
+        window.getComputedStyle(root, "::after").opacity;
+        root.classList.add("page-leaving");
+        await new Promise(function(resolve) { window.setTimeout(resolve, 300); });
+      }
     }
 
     document.open();
@@ -169,18 +178,26 @@ document.addEventListener("DOMContentLoaded", function(){
   }
 
   async function restoreAccess() {
-    if (!window.PortfolioAccess) return;
+    var restored = false;
     button.disabled = true;
     button.value = "Please wait...";
     try {
-      var material = await window.PortfolioAccess.read();
-      if (material) await unlock(material, false);
+      var material = window.PortfolioAccess ? await window.PortfolioAccess.read() : null;
+      if (material) {
+        await unlock(material, false);
+        restored = true;
+      }
     } catch (error) {
       // A changed password invalidates remembered access; a network error does not.
       if (error.name === "OperationError") await window.PortfolioAccess.forget();
     } finally {
       button.disabled = false;
       button.value = "Enter";
+      // Never reveal the gate on a successful restore, even during document replacement.
+      if (!restored) {
+        lockRoot.classList.remove("access-pending");
+        input.focus({ preventScroll: true });
+      }
     }
   }
 
