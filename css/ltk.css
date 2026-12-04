@@ -222,3 +222,13 @@
     widows: 3;
   }
 }
+
+.ltk-captioned-video { margin: 32px 0 0; }
+.ltk-captioned-video > .ltk-project-video { margin-top: 0; }
+.ltk-captioned-video > figcaption {
+  margin-top: 12px;
+  color: #ffffff99;
+  font-size: 14px;
+  line-height: 1.5;
+  text-align: center;
+}
