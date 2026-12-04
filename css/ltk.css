@@ -169,9 +169,25 @@
   mask-mode: alpha;
 }
 
-.ltk-watch-device { position: relative; }
+.ltk-watch-device { position: relative; isolation: isolate; }
+.ltk-watch-device .ltk-video-glow {
+  position: absolute;
+  left: 2%;
+  top: 3%;
+  width: 96%;
+  height: 94%;
+  z-index: 0;
+  pointer-events: none;
+  border-radius: 40%;
+  filter: blur(64px) saturate(1.6);
+  opacity: 0;
+  transition: opacity .6s ease;
+}
+.ltk-watch-device .ltk-video-glow.is-ready { opacity: .55; }
+.ltk-watch-device > img { position: relative; z-index: 1; }
 .ltk-watch-device video {
   position: absolute;
+  z-index: 2;
   left: 16.72%;
   top: 6.81%;
   width: 66.39%;
@@ -183,6 +199,7 @@
 .ltk-watch-device::after {
   content: "";
   position: absolute;
+  z-index: 3;
   left: 38.7%;
   top: 8.35%;
   width: 4%;
