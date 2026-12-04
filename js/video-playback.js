@@ -1,6 +1,10 @@
 (function () {
   'use strict';
   function setup() {
+    window.portfolioVideoPlaybackVersion = '5';
+    function debug(video, name, detail) {
+      if (window.portfolioVideoDebug && video.id === 'ltk-home-reel') window.portfolioVideoDebug(name, detail);
+    }
     var videos = Array.from(document.querySelectorAll('video[autoplay], video[data-preview-autoplay]'));
     var reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)');
     var started = new WeakSet();
@@ -31,6 +35,7 @@
       button.setAttribute('aria-label', 'Play ' + (video.getAttribute('aria-label') || 'video preview'));
       host.classList.add('video-play-host');
       host.appendChild(button);
+      debug(video, 'fallback added');
       buttons.set(video, button);
       button.addEventListener('click', function (event) {
         event.preventDefault();
@@ -95,6 +100,7 @@
       }, [250, 1000, 3000][count]));
     }
     function attempt(video, userInitiated, recover) {
+      debug(video, 'attempt', { visible: visible(video), pending: pending.has(video), paused: video.paused, userInitiated: !!userInitiated, recover: !!recover });
       if (!visible(video) || (!userInitiated && video.controls && started.has(video))) return;
       if ((userInitiated || recover) && !video.controls) clearPending(video);
       if (pending.has(video)) return;
@@ -120,9 +126,9 @@
       }
       try {
         var promise = video.play();
-        if (promise && promise.then) promise.then(function () { settled(false); }, function () { settled(true); });
+        if (promise && promise.then) promise.then(function () { debug(video, 'play resolved'); settled(false); }, function (error) { debug(video, 'play rejected', error && (error.name + ': ' + error.message)); settled(true); });
         else settled(false);
-      } catch (_) { settled(true); }
+      } catch (error) { debug(video, 'play threw', error.message); settled(true); }
     }
     var observer = 'IntersectionObserver' in window ? new IntersectionObserver(function (entries) {
       entries.forEach(function (entry) { if (entry.isIntersecting) attempt(entry.target, false); });
