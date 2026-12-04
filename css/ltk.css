@@ -183,7 +183,7 @@
   opacity: 0;
   transition: opacity .6s ease;
 }
-.ltk-watch-device .ltk-video-glow.is-ready { opacity: .55; }
+.ltk-watch-device .ltk-video-glow.is-ready { opacity: .35; }
 .ltk-watch-device > img { position: relative; z-index: 1; }
 .ltk-watch-device video {
   position: absolute;

@@ -17,6 +17,7 @@
     var frame = null;
     var lastPaint = -Infinity;
     var failed = false;
+    var painted = false;
     var useVideoFrames = typeof video.requestVideoFrameCallback === 'function';
     function stop() {
       if (frame === null) return;
@@ -27,19 +28,22 @@
     function paint() {
       if (!inView || document.hidden || video.readyState < 2 || failed) return;
       try {
+        // Blend into the previous sample so scene changes gently shift the glow.
+        context.globalAlpha = painted && !motion.matches ? 0.12 : 1;
         // Reuse the playing video, with no second download or decoder.
         context.drawImage(video, 0, 0, canvas.width, canvas.height);
+        painted = true;
         canvas.classList.add('is-ready');
       } catch (_) { failed = true; stop(); }
     }
     function tick(now) {
       frame = null;
-      if (now - lastPaint >= 180) { paint(); lastPaint = now; }
+      if (now - lastPaint >= 100) { paint(); lastPaint = now; }
       schedule();
     }
     function schedule() {
       if (frame !== null || failed || !inView || document.hidden || video.paused || video.ended || motion.matches) return;
-      frame = useVideoFrames ? video.requestVideoFrameCallback(tick) : window.setTimeout(function () { tick(performance.now()); }, 180);
+      frame = useVideoFrames ? video.requestVideoFrameCallback(tick) : window.setTimeout(function () { tick(performance.now()); }, 100);
     }
     function refresh() {
       stop();
