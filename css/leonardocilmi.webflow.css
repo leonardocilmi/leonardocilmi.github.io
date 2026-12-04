@@ -7195,3 +7195,23 @@ html.w-mod-js [data-ix="navecomein"] {
     margin-left: 41px;
   }
 }
+
+/* Fill the mobile intro width without wrapping its three intentional lines. */
+@media screen and (max-width: 767px) {
+  .home-page > .bodywrap > .section-4 {
+    height: auto;
+    min-height: 30svh;
+    padding: 32px 0 48px;
+  }
+  .home-page .section-4 > .home-hero-text {
+    width: auto;
+    min-width: 0;
+    max-width: none;
+    margin-inline: 24px;
+    padding: 0;
+    font-size: calc((100vw - 48px) / 13.5);
+    line-height: 1.12;
+  }
+  .home-page .intro-line,
+  .home-page .intro-actions { white-space: nowrap; }
+}
