@@ -7141,10 +7141,9 @@ html.w-mod-js [data-ix="navecomein"] {
 .section-links a:focus-visible { outline: 2px solid #fff; outline-offset: 4px; border-radius: 4px; }
 .section-nav-page .section-anchor { scroll-margin-top: 110px; }
 @media (max-width: 900px) {
-  .section-nav-page .nav-container { grid-template-columns: 1fr auto; row-gap: 8px; }
-  .section-links { grid-column: 1 / -1; grid-row: 2; justify-content: center; }
+  .section-nav-page .nav-container { grid-template-columns: 1fr auto; }
+  .section-nav-page .section-links { display: none; }
   .section-nav-page .top-nav-wrapper { grid-column: 2; grid-row: 1; }
-  .section-nav-page .section-anchor { scroll-margin-top: 150px; }
 }
 
 /* Use one consistent rounded clip for animated homepage tile content. */
@@ -7170,8 +7169,6 @@ html.w-mod-js [data-ix="navecomein"] {
 }
 @media (max-width: 479px) {
   .section-nav-page .nav-container { padding: 12px 16px; column-gap: 12px; }
-  .section-nav-page .section-links { min-width: 0; flex-wrap: wrap; gap: 0; }
-  .section-nav-page .section-links .topnavlinksmall { padding: 6px 7px; }
 }
 
 /* Keep the inset navigation centered on wide displays. */
