@@ -8,18 +8,21 @@
     var retries = new WeakMap();
     var retryTimers = new WeakMap();
     var buttons = new Map();
+    var progressTimers = new WeakMap();
+    var reloaded = new WeakSet();
+    var suspended = false;
     function visible(video) {
       var r = video.getBoundingClientRect();
-      return !document.hidden && r.width > 0 && r.height > 0 && r.bottom > 0 && r.top < window.innerHeight;
+      return !suspended && !document.hidden && r.width > 0 && r.height > 0 && r.bottom > 0 && r.top < window.innerHeight;
     }
     function removeButton(video) {
       var button = buttons.get(video);
       if (button) button.remove();
       buttons.delete(video);
     }
-    function showButton(video) {
+    function showButton(video, stalled) {
       // Videos with native controls already offer an accessible play button.
-      if (video.controls || buttons.has(video) || !video.paused) return;
+      if (video.controls || buttons.has(video) || (!video.paused && !stalled)) return;
       var host = video.closest('.media-section') || video.closest('.intro-big-wrap') || video.closest('.ltk-discovery-recording') || video.closest('.ltk-watch-device') || video.parentElement;
       var button = document.createElement('button');
       button.type = 'button';
@@ -55,6 +58,30 @@
       if (request) window.clearTimeout(request.timer);
       pending.delete(video);
     }
+    function watchProgress(video) {
+      if (video.controls || reducedMotion.matches || progressTimers.has(video) || !visible(video)) return;
+      var position = video.currentTime;
+      progressTimers.set(video, window.setTimeout(function () {
+        progressTimers.delete(video);
+        if (!visible(video)) return;
+        if (Math.abs(video.currentTime - position) > 0.05) {
+          removeButton(video);
+          watchProgress(video);
+          return;
+        }
+        // A restored media element can report paused=false without advancing.
+        // Reload only once per page restoration, and only after data is ready.
+        if (video.readyState >= 3 && !reloaded.has(video)) {
+          reloaded.add(video);
+          clearPending(video);
+          video.load();
+          attempt(video, false, true);
+        } else {
+          showButton(video, true);
+          retry(video);
+        }
+      }, 2500));
+    }
     function retry(video) {
       // Background previews can recover automatically; native-control videos
       // must retain the viewer's deliberate pause state.
@@ -67,11 +94,13 @@
         attempt(video, false);
       }, [250, 1000, 3000][count]));
     }
-    function attempt(video, userInitiated) {
-      if (!visible(video) || pending.has(video) || (!userInitiated && video.controls && started.has(video))) return;
+    function attempt(video, userInitiated, recover) {
+      if (!visible(video) || (!userInitiated && video.controls && started.has(video))) return;
+      if ((userInitiated || recover) && !video.controls) clearPending(video);
+      if (pending.has(video)) return;
       if (!userInitiated && reducedMotion.matches) { showButton(video); return; }
       if (!loadSources(video)) return;
-      if (!video.paused) return;
+      if (!video.paused && !userInitiated && !recover) { watchProgress(video); return; }
       // Reassert inline, muted playback after tab/session restoration.
       video.muted = true;
       video.playsInline = true;
@@ -80,14 +109,14 @@
       request.timer = window.setTimeout(function () {
         if (pending.get(video) !== request) return;
         pending.delete(video);
-        showButton(video);
+        showButton(video, true);
         retry(video);
       }, 6000);
       function settled(failed) {
         if (pending.get(video) !== request) return;
         clearPending(video);
         if (failed) { showButton(video); retry(video); }
-        else removeButton(video);
+        else { removeButton(video); watchProgress(video); }
       }
       try {
         var promise = video.play();
@@ -111,6 +140,7 @@
         retryTimers.delete(video);
         retries.set(video, 0);
         removeButton(video);
+        watchProgress(video);
       });
       video.addEventListener('pause', function () { retry(video); });
       video.addEventListener('loadeddata', function () { attempt(video, false); });
@@ -118,16 +148,50 @@
       if (observer) observer.observe(video);
       attempt(video, false);
     });
-    // A real touch/click can start videos that the browser declined to autoplay.
-    document.addEventListener('pointerdown', function (event) {
+    // iOS grants media activation at touchend/click; pointerdown alone is not enough.
+    function gesture(event) {
       if (event.target.closest('video[controls], button, input')) return;
-      videos.forEach(function (video) { attempt(video, false); });
-    }, { passive: true });
-    window.addEventListener('pageshow', function () {
-      videos.forEach(function (video) { clearPending(video); attempt(video, false); });
-    });
+      videos.forEach(function (video) {
+        if (!video.controls && !reducedMotion.matches && (video.paused || pending.has(video))) attempt(video, true);
+      });
+    }
+    document.addEventListener('pointerdown', gesture, { passive: true });
+    document.addEventListener('touchend', gesture, { passive: true });
+    document.addEventListener('click', gesture, { passive: true });
+    function suspend() {
+      suspended = true;
+      videos.forEach(function (video) {
+        clearPending(video);
+        window.clearTimeout(progressTimers.get(video));
+        progressTimers.delete(video);
+        window.clearTimeout(retryTimers.get(video));
+        retryTimers.delete(video);
+        if (!video.controls) video.pause();
+      });
+    }
+    function resume() {
+      suspended = false;
+      videos.forEach(function (video) {
+        clearPending(video);
+        retries.set(video, 0);
+        reloaded.delete(video);
+        attempt(video, false, !video.controls);
+      });
+      // Scroll restoration and page transition visibility can settle after pageshow.
+      [250, 1000].forEach(function (delay) {
+        window.setTimeout(function () {
+          videos.forEach(function (video) { attempt(video, false); });
+        }, delay);
+      });
+    }
+    window.addEventListener('pagehide', suspend);
+    window.addEventListener('pageshow', resume);
     window.addEventListener('load', function () { videos.forEach(function (video) { attempt(video, false); }); });
-    document.addEventListener('visibilitychange', function () { videos.forEach(function (video) { attempt(video, false); }); });
+    document.addEventListener('visibilitychange', function () {
+      if (document.hidden) suspend();
+      else resume();
+    });
+
   }
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', setup, { once: true });
   else setup();

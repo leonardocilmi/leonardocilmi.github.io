@@ -7,7 +7,7 @@ function fixture({controls=false,reduced=false,result='success',deferred=false}=
  let rect={width:300,height:500,top:0,bottom:500};
  const sources=deferred?[{getAttribute:()=>'/preview.mp4',removeAttribute(){sources.length=0}}]:[];
  const host={classList:{add(){}},appendChild(b){buttons.push(b)}};
- const video={querySelectorAll:()=>sources,load(){loads++},paused:true,controls,getBoundingClientRect:()=>rect,closest:()=>host,parentElement:host,getAttribute:()=>null,setAttribute(){},addEventListener:(n,f)=>events[n]=f,
+ const video={querySelectorAll:()=>sources,load(){loads++;this.paused=true},pause(){this.paused=true;events.pause()},readyState:4,currentTime:0,paused:true,controls,getBoundingClientRect:()=>rect,closest:()=>host,parentElement:host,getAttribute:()=>null,setAttribute(){},addEventListener:(n,f)=>events[n]=f,
  play(){calls++;if(result==='pending')return new Promise(()=>{});if(result==='reject')return Promise.reject(Error('Interrupted'));if(result==='throw')throw Error('Interrupted');return Promise.resolve().then(()=>{video.paused=false;events.playing()});}};
  if(deferred)rect={width:300,height:500,top:700,bottom:1200};
  const document={hidden:false,readyState:'complete',querySelectorAll:()=>[video],createElement:()=>({setAttribute(){},addEventListener(n,f){this[n]=f},remove(){this.removed=true}}),addEventListener(n,f){docEvents[n]=f}};
@@ -27,5 +27,10 @@ function fixture({controls=false,reduced=false,result='success',deferred=false}=
  f=fixture({reduced:true});await flush();assert.equal(f.calls,0);assert.equal(f.buttons.length,1);f.buttons[0].click({preventDefault(){},stopPropagation(){}});await flush();assert(!f.video.paused,'explicit play works with reduced motion');
  f=fixture({controls:true,result:'reject'});await flush();assert.equal(f.buttons.length,0,'native controls provide fallback');
  f=fixture({deferred:true});await flush();assert.equal(f.loads,0);assert.equal(f.calls,0);f.rect={width:300,height:500,top:300,bottom:800};f.intersect();await flush();assert.equal(f.loads,1);assert(!f.video.paused);f.intersect();assert.equal(f.loads,1,'load each deferred source only once');
- console.log('Passed: restored tabs, visibility recovery, native pause, interrupted starts, bounded retries, touch recovery, pending timeout, synchronous failure, reduced motion, fallback controls');
+ f=fixture();await flush();f.windowEvents.pagehide();assert(f.video.paused,'pause preview before entering the back-forward cache');f.windowEvents.pageshow();await flush();assert(!f.video.paused,'resume preview on return');
+ f=fixture();await flush();f.tick(2500);await flush();assert.equal(f.loads,1,'reload frozen video even when paused=false');f.tick(2500);await flush();assert.equal(f.loads,1,'only one reload per restoration');assert(f.buttons.some(b=>!b.removed),'provide a real play button if frames remain frozen');
+ f=fixture();await flush();f.video.currentTime=2.5;f.tick(2500);assert.equal(f.loads,0,'never reload an advancing video');
+ f=fixture();await flush();f.video.readyState=2;f.tick(2500);assert.equal(f.loads,0,'do not reset a video that is still buffering');
+ f=fixture({result:'pending'});f.result='success';f.docEvents.touchend({target:{closest:()=>null}});await flush();assert(!f.video.paused,'touchend must bypass an unresolved play request');
+ console.log('Passed: restored tabs, frozen-frame recovery, slow-buffer preservation, touchend activation, deferred loading, native pause, bounded retries, pending timeout, reduced motion');
 })().catch(error=>{console.error(error);process.exit(1)});
