@@ -195,7 +195,8 @@
 /* Let long introductory copy flow into two readable columns on wider screens. */
 .ltk-role-copy > .paragraph-7 + .paragraph-7 { margin-top: 22px; }
 @media (min-width: 768px) {
-  .ltk-role-copy > .paragraph-7 { break-inside: avoid-column; }
+  .ltk-role-copy > .paragraph-7 { display: inline; margin: 0; }
+  .ltk-role-copy { column-fill: balance; }
   .ltk-role-copy,
   .ltk-page .paragraph-7.ltk-intro-columns {
     column-count: 2;
