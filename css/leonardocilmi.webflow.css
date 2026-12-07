@@ -7233,3 +7233,11 @@ html.w-mod-js [data-ix="navecomein"] {
   .home-page .intro-line,
   .home-page .intro-actions { white-space: nowrap; }
 }
+
+/* Balance flowing editorial columns and avoid short final lines. */
+.paragraph, .paragraph-5, .paragraph-7, .bioparagraph, .ltk-role-copy {
+  column-fill: balance;
+  text-wrap: pretty;
+  orphans: 3;
+  widows: 3;
+}
