@@ -1,11 +1,5 @@
 (function () {
   'use strict';
-  if (!document.querySelector('script[data-site-glow]')) {
-    var glowScript = document.createElement('script');
-    glowScript.src = '/js/video-glow.js?v=3';
-    glowScript.dataset.siteGlow = 'true';
-    document.head.appendChild(glowScript);
-  }
   function setup() {
     window.portfolioVideoPlaybackVersion = '5';
     function debug(video, name, detail) {
