@@ -2122,7 +2122,7 @@ h4 {
 @property --home-light-spread {
   syntax: "<percentage>";
   inherits: false;
-  initial-value: 39%;
+  initial-value: 30%;
 }
 
 @property --home-light-color {
@@ -2134,13 +2134,13 @@ h4 {
 @media (prefers-reduced-motion: no-preference) {
   .home-page > .bodywrap {
     --peak: var(--home-light-color, #353535);
-    --radius: var(--home-light-spread, 39%);
+    --radius: var(--home-light-spread, 30%);
     background-image: radial-gradient(
       circle at var(--home-light-x, 50%) var(--home-light-y, 0px),
       var(--peak),
-      color-mix(in srgb, var(--peak) 99%, #0c0c0c) calc(var(--radius) * .1),
-      color-mix(in srgb, var(--peak) 94%, #0c0c0c) calc(var(--radius) * .2),
-      color-mix(in srgb, var(--peak) 70%, #0c0c0c) calc(var(--radius) * .4),
+      color-mix(in srgb, var(--peak) 98%, #0c0c0c) calc(var(--radius) * .1),
+      color-mix(in srgb, var(--peak) 90%, #0c0c0c) calc(var(--radius) * .2),
+      color-mix(in srgb, var(--peak) 65%, #0c0c0c) calc(var(--radius) * .4),
       color-mix(in srgb, var(--peak) 35%, #0c0c0c) calc(var(--radius) * .6),
       color-mix(in srgb, var(--peak) 10%, #0c0c0c) calc(var(--radius) * .8),
       color-mix(in srgb, var(--peak) 2%, #0c0c0c) calc(var(--radius) * .9),
@@ -2155,13 +2155,13 @@ h4 {
       --home-light-y: 96vh;
       --home-light-y: 96svh;
       --home-light-color: #393939;
-      --home-light-spread: 52%;
+      --home-light-spread: 40%;
     }
     to {
       --home-light-x: 50%;
       --home-light-y: 0px;
       --home-light-color: #353535;
-      --home-light-spread: 39%;
+      --home-light-spread: 30%;
     }
   }
 }
