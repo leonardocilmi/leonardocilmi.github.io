@@ -2113,6 +2113,12 @@ h4 {
   initial-value: 0px;
 }
 
+@property --home-light-spread {
+  syntax: "<percentage>";
+  inherits: false;
+  initial-value: 30%;
+}
+
 @property --home-light-color {
   syntax: "<color>";
   inherits: false;
@@ -2121,7 +2127,7 @@ h4 {
 
 @media (prefers-reduced-motion: no-preference) {
   .home-page > .bodywrap {
-    background-image: radial-gradient(circle at 50% var(--home-light-y, 0px), var(--home-light-color, #353535), #0c0c0c 30%);
+    background-image: radial-gradient(circle at 50% var(--home-light-y, 0px), var(--home-light-color, #353535), #0c0c0c var(--home-light-spread, 30%));
     animation: home-light-rise 1.9s cubic-bezier(.32, 0, .16, 1) backwards;
   }
 
@@ -2129,11 +2135,13 @@ h4 {
     from {
       --home-light-y: 96vh;
       --home-light-y: 96svh;
-      --home-light-color: #505050;
+      --home-light-color: #414141;
+      --home-light-spread: 40%;
     }
     to {
       --home-light-y: 0px;
       --home-light-color: #353535;
+      --home-light-spread: 30%;
     }
   }
 }
