@@ -2107,6 +2107,13 @@ h4 {
 }
 
 /* Keep the resting gradient for reduced motion and older browsers. */
+.home-page {
+  --intro-duration: .85s;
+  --intro-easing: cubic-bezier(.16, 1, .3, 1);
+  --intro-last-delay: .54s;
+  --intro-total: calc(var(--intro-duration) + var(--intro-last-delay));
+}
+
 @property --home-light-x {
   syntax: "<percentage>";
   inherits: false;
@@ -2146,7 +2153,30 @@ h4 {
       color-mix(in srgb, var(--peak) 2%, #0c0c0c) calc(var(--radius) * .9),
       #0c0c0c var(--radius)
     );
-    animation: home-light-rise 1.9s cubic-bezier(.32, 0, .16, 1) backwards;
+    animation: home-light-rise var(--intro-total) cubic-bezier(.32, 0, .16, 1) backwards;
+  }
+
+  .home-page .media-section.ltk-tile {
+    animation: home-tile-in var(--intro-total) var(--intro-easing) backwards;
+  }
+
+  .home-page .media-section.has-entered {
+    animation: home-tile-in var(--intro-duration) var(--intro-easing) backwards;
+  }
+
+  /* Keep Webflow's scroll scale independent of the entrance. */
+  @keyframes home-tile-in {
+    from {
+      opacity: 0;
+      translate: 0 32px;
+    }
+    62% {
+      opacity: 1;
+    }
+    to {
+      opacity: 1;
+      translate: 0 0;
+    }
   }
 
   @keyframes home-light-rise {
@@ -2393,16 +2423,12 @@ h4 {
   filter: blur(12px);
   transform: translate3d(0, 32px, 0) rotateX(18deg) skewY(1.5deg);
   transform-origin: left bottom;
-  animation: intro-stagger-in .85s cubic-bezier(.16, 1, .3, 1) forwards;
+  animation: intro-stagger-in var(--intro-duration) var(--intro-easing) forwards;
   will-change: opacity, filter, transform;
 }
 
 .intro-actions .bigtextlink {
   display: inline-block;
-}
-
-.intro-line-name {
-  animation-delay: .06s;
 }
 
 .intro-line-role {
@@ -2418,7 +2444,7 @@ h4 {
 }
 
 .intro-actions .insta {
-  animation-delay: .54s;
+  animation-delay: var(--intro-last-delay);
 }
 
 @keyframes intro-stagger-in {
@@ -7204,6 +7230,27 @@ html.w-mod-js [data-ix="navecomein"] {
   .section-nav-page .nav-container { grid-template-columns: 1fr auto; }
   .section-nav-page .section-links { display: none; }
   .section-nav-page .top-nav-wrapper { grid-column: 2; grid-row: 1; }
+}
+
+/* Reflect light along the rim without tinting the video. */
+@supports (mask-composite: exclude) or (-webkit-mask-composite: xor) {
+  .home-page .media-section {
+    border: 0;
+  }
+
+  .home-page .media-section > .biglinkwrapper::after {
+    content: "";
+    position: absolute;
+    inset: 0;
+    z-index: 5;
+    pointer-events: none;
+    border-radius: inherit;
+    padding: 1px;
+    background: linear-gradient(145deg, #ffffff49, #ffffff22 24%, #ffffff19 50%, #ffffff1e 78%, #ffffff36);
+    -webkit-mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0);
+    -webkit-mask-composite: xor;
+    mask-composite: exclude;
+  }
 }
 
 /* Use one consistent rounded clip for animated homepage tile content. */

@@ -30,4 +30,18 @@
   fit();
   window.addEventListener('resize', schedule);
   if (document.fonts) document.fonts.ready.then(schedule);
+
+  if (!('IntersectionObserver' in window) || window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+
+  // LTK starts in CSS with the headline. Reveal later projects once on scroll.
+  var observer = new IntersectionObserver(function (entries) {
+    entries.forEach(function (entry) {
+      if (!entry.isIntersecting) return;
+      observer.unobserve(entry.target);
+      entry.target.classList.add('has-entered');
+    });
+  }, { rootMargin: '0px 0px 48px' });
+  document.querySelectorAll('[data-reveal-tile]').forEach(function (tile) {
+    observer.observe(tile);
+  });
 })();
