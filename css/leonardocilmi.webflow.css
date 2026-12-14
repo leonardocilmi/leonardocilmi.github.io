@@ -2106,6 +2106,38 @@ h4 {
   background-image: radial-gradient(circle at 50% 0, #353535, #0c0c0c 30%);
 }
 
+/* Keep the resting gradient for reduced motion and older browsers. */
+@property --home-light-y {
+  syntax: "<length>";
+  inherits: false;
+  initial-value: 0px;
+}
+
+@property --home-light-color {
+  syntax: "<color>";
+  inherits: false;
+  initial-value: #353535;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .home-page > .bodywrap {
+    background-image: radial-gradient(circle at 50% var(--home-light-y, 0px), var(--home-light-color, #353535), #0c0c0c 30%);
+    animation: home-light-rise 1.9s cubic-bezier(.32, 0, .16, 1) backwards;
+  }
+
+  @keyframes home-light-rise {
+    from {
+      --home-light-y: 96vh;
+      --home-light-y: 96svh;
+      --home-light-color: #505050;
+    }
+    to {
+      --home-light-y: 0px;
+      --home-light-color: #353535;
+    }
+  }
+}
+
 .bodywrap.work {
   background-image: none;
 }
